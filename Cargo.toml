@@ -1,0 +1,8 @@
+[package]
+name = "tensor-quant-rs"
+version = "0.1.0"
+edition = "2024"
+description = "Pure-std Rust quantization, tensor header, KV cache, and sampling primitives"
+license = "MIT"
+
+[dependencies]
