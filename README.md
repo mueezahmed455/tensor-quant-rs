@@ -1,5 +1,7 @@
 # tensor-quant-rs
 
+[![CI](https://github.com/mueezahmed455/tensor-quant-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/mueezahmed455/tensor-quant-rs/actions/workflows/ci.yml)
+
 Pure-`std` Rust (edition 2024, zero external crates) primitives for weight quantization, tensor serialization headers, static KV caching, and nucleus sampling.
 
 ## Implemented

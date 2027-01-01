@@ -80,9 +80,8 @@ pub fn quantize_q8(src: &[f32]) -> Result<Vec<Q8Block>, &'static str> {
         return Err("input contains non-finite value (NaN or Inf)");
     }
     let mut blocks = Vec::with_capacity(src.len() / GROUP_SIZE);
-    for chunk in src.chunks_exact(GROUP_SIZE) {
-        let arr: &[f32; GROUP_SIZE] = chunk.try_into().unwrap();
-        blocks.push(quantize_q8_block(arr));
+    for chunk in src.as_chunks::<GROUP_SIZE>().0 {
+        blocks.push(quantize_q8_block(chunk));
     }
     Ok(blocks)
 }
@@ -103,7 +102,7 @@ pub fn dot_q8_f32(blocks: &[Q8Block], x: &[f32]) -> Result<f32, &'static str> {
         return Err("activation length must equal blocks.len() * GROUP_SIZE");
     }
     let mut acc = 0.0f32;
-    for (b, xc) in blocks.iter().zip(x.chunks_exact(GROUP_SIZE)) {
+    for (b, xc) in blocks.iter().zip(x.as_chunks::<GROUP_SIZE>().0) {
         let s = f16_to_f32(b.scale);
         let mut block_sum = 0.0f32;
         for (&w, &xv) in b.weights.iter().zip(xc) {
@@ -165,9 +164,8 @@ pub fn quantize_q4(src: &[f32]) -> Result<Vec<Q4Block>, &'static str> {
         return Err("input contains non-finite value (NaN or Inf)");
     }
     let mut blocks = Vec::with_capacity(src.len() / GROUP_SIZE);
-    for chunk in src.chunks_exact(GROUP_SIZE) {
-        let arr: &[f32; GROUP_SIZE] = chunk.try_into().unwrap();
-        blocks.push(quantize_q4_block(arr));
+    for chunk in src.as_chunks::<GROUP_SIZE>().0 {
+        blocks.push(quantize_q4_block(chunk));
     }
     Ok(blocks)
 }
@@ -191,7 +189,7 @@ pub fn dot_q4_f32(blocks: &[Q4Block], x: &[f32]) -> Result<f32, &'static str> {
         return Err("activation length must equal blocks.len() * GROUP_SIZE");
     }
     let mut acc = 0.0f32;
-    for (b, xc) in blocks.iter().zip(x.chunks_exact(GROUP_SIZE)) {
+    for (b, xc) in blocks.iter().zip(x.as_chunks::<GROUP_SIZE>().0) {
         let s = f16_to_f32(b.scale);
         let mut block_sum = 0.0f32;
         for (i, &byte) in b.qs.iter().enumerate() {
