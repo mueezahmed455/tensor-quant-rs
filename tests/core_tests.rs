@@ -3,7 +3,8 @@ use tensor_quant_rs::gguf::{GGUF_ALIGNMENT, GgufTensor, GgmlType, MetadataValue,
 use tensor_quant_rs::kv_cache::{KvCache, KvCacheError};
 use tensor_quant_rs::quant::{
     GROUP_SIZE, dequantize_q4, dequantize_q8, dot_q4_f32, dot_q8_f32, error_metrics,
-    matvec_q4_f32, matvec_q8_f32, quantize_q4, quantize_q8, serialize_q4, serialize_q8,
+    matvec_q4_f32, matvec_q8_f32, quantize_q4, quantize_q4_block, quantize_q8, quantize_q8_block,
+    serialize_q4, serialize_q8,
 };
 use tensor_quant_rs::safetensors::parse_header;
 use tensor_quant_rs::sample::{LcgRng, sample_top_p, softmax};
@@ -295,4 +296,30 @@ fn softmax_stability_and_top_p_determinism() {
     assert!(sample_top_p(&logits, -0.1, 0.9, &mut r3).is_err());
     assert!(sample_top_p(&logits, 1.0, 0.0, &mut r3).is_err());
     assert!(sample_top_p(&logits, 1.0, 1.1, &mut r3).is_err());
+}
+
+#[test]
+fn quantize_rejects_non_finite_inputs() {
+    for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+        let mut data = vec![0.5f32; GROUP_SIZE];
+        data[7] = bad;
+        assert!(quantize_q8(&data).is_err());
+        assert!(quantize_q4(&data).is_err());
+    }
+}
+
+#[test]
+#[should_panic(expected = "non-finite")]
+fn quantize_q8_block_panics_on_nan() {
+    let mut data = [0.0f32; GROUP_SIZE];
+    data[0] = f32::NAN;
+    let _ = quantize_q8_block(&data);
+}
+
+#[test]
+#[should_panic(expected = "non-finite")]
+fn quantize_q4_block_panics_on_inf() {
+    let mut data = [0.0f32; GROUP_SIZE];
+    data[0] = f32::INFINITY;
+    let _ = quantize_q4_block(&data);
 }

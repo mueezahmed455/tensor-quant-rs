@@ -55,6 +55,10 @@ fn max_abs(vals: &[f32]) -> f32 {
 }
 
 pub fn quantize_q8_block(src: &[f32; GROUP_SIZE]) -> Q8Block {
+    assert!(
+        src.iter().all(|v| v.is_finite()),
+        "input contains non-finite value (NaN or Inf)"
+    );
     let amax = max_abs(src);
     let scale = f32_to_f16(amax / 127.0);
     let s = f16_to_f32(scale);
@@ -71,6 +75,9 @@ pub fn quantize_q8_block(src: &[f32; GROUP_SIZE]) -> Q8Block {
 pub fn quantize_q8(src: &[f32]) -> Result<Vec<Q8Block>, &'static str> {
     if !src.len().is_multiple_of(GROUP_SIZE) {
         return Err("input length must be a multiple of GROUP_SIZE (32)");
+    }
+    if src.iter().any(|v| !v.is_finite()) {
+        return Err("input contains non-finite value (NaN or Inf)");
     }
     let mut blocks = Vec::with_capacity(src.len() / GROUP_SIZE);
     for chunk in src.chunks_exact(GROUP_SIZE) {
@@ -130,6 +137,10 @@ pub fn matvec_q8_f32(rows: &[Q8Block], x: &[f32], out: &mut [f32]) -> Result<(),
 }
 
 pub fn quantize_q4_block(src: &[f32; GROUP_SIZE]) -> Q4Block {
+    assert!(
+        src.iter().all(|v| v.is_finite()),
+        "input contains non-finite value (NaN or Inf)"
+    );
     let amax = max_abs(src);
     // Dividing by 7.0 fits both +amax and -amax within signed 4-bit range [-8, 7].
     let scale = f32_to_f16(amax / 7.0);
@@ -149,6 +160,9 @@ pub fn quantize_q4_block(src: &[f32; GROUP_SIZE]) -> Q4Block {
 pub fn quantize_q4(src: &[f32]) -> Result<Vec<Q4Block>, &'static str> {
     if !src.len().is_multiple_of(GROUP_SIZE) {
         return Err("input length must be a multiple of GROUP_SIZE (32)");
+    }
+    if src.iter().any(|v| !v.is_finite()) {
+        return Err("input contains non-finite value (NaN or Inf)");
     }
     let mut blocks = Vec::with_capacity(src.len() / GROUP_SIZE);
     for chunk in src.chunks_exact(GROUP_SIZE) {
